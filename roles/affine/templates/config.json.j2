@@ -1,0 +1,13 @@
+{
+  "$schema": "https://github.com/toeverything/affine/releases/{{ affine_version }}/download/config.schema.json",
+  "server": {
+    "name": "{{ affine_server_name }}",
+    "externalUrl": "{{ affine_base_url }}:{{ affine_port }}"
+  },
+    "copilot": {
+        "enabled": {{ affine_copilot_enabled | default(true) | bool | lower }},
+        "byok": {
+            "enabled": {{ affine_copilot_byok_enabled | default(true) | bool | lower }}
+        }
+  }
+}

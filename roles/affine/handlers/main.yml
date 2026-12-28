@@ -1,0 +1,5 @@
+---
+- name: Restart AFFiNE
+  community.docker.docker_container:
+      name: "{{ affine_container_name }}"
+      state: started

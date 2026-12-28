@@ -1,0 +1,9 @@
+---
+- name: Deploy Docker Host Engine and Affine
+  hosts: affine_node
+  become: yes
+
+  roles:
+      - common
+      - docker_host
+      - affine
