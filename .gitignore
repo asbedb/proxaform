@@ -17,3 +17,4 @@ secrets/*
 hosts.yml
 *.lock.hcl
 wget-log
+!secrets/.env.example
