@@ -1,0 +1,13 @@
+---
+affine_user: "affineusr"
+affine_group: "affinegrp"
+docker_group: "docker"
+affine_path: "/var/lib/affine"
+affine_version: "v0.27.5"
+affine_compose_sha256: "sha256:b93e29d5e88e73307547161b18fa799d45feb9841927f5bc0113f02638cfa6bb"
+affine_server_name: "AFFiNE Self-hosted"
+affine_base_url: "http://localhost"
+affine_port: "3010"
+affine_copilot_enabled: true
+affine_copilot_byok_enabled: true
+affine_container_name: "affine_server"

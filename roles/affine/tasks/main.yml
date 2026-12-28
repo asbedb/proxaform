@@ -1,0 +1,94 @@
+---
+- name: Ensure affine group exists
+  ansible.builtin.group:
+      name: "{{ affine_group | default('affinegrp') }}"
+      state: present
+
+- name: Ensure affine user exists
+  ansible.builtin.user:
+      name: "{{ affine_user | default('affineusr') }}"
+      group: "{{ affine_group | default('affinegrp') }}"
+      home: /var/lib/affine
+      shell: /bin/bash
+      system: true
+      state: present
+
+- name: Add AFFiNE user to docker group
+  ansible.builtin.user:
+      name: "{{ affine_user | default('affineusr') }}"
+      groups: "{{ docker_group }}"
+      append: true
+
+- name: Reset SSH connection so docker group takes effect
+  ansible.builtin.meta: reset_connection
+
+- name: Check if docker compose is installed
+  ansible.builtin.command: docker compose version
+  register: compose_check
+  changed_when: false
+  failed_when: false
+
+- name: Install docker-compose-plugin if not available
+  ansible.builtin.apt:
+      name: docker-compose-plugin
+      state: present
+      update_cache: true
+  when: compose_check.rc != 0
+
+- name: Ensure AFFiNE directory exists
+  ansible.builtin.file:
+      path: "{{ affine_path }}"
+      state: directory
+      owner: "{{ affine_user | default('affineusr') }}"
+      group: "{{ affine_group | default('affinegrp') }}"
+      mode: "0700"
+
+- name: Download pinned AFFiNE docker-compose.yml
+  ansible.builtin.get_url:
+      url: "https://github.com/toeverything/AFFiNE/releases/download/{{ affine_version }}/docker-compose.yml"
+      dest: "{{ affine_path }}/docker-compose.yml"
+      owner: "{{ affine_user | default('affineusr') }}"
+      group: "{{ affine_group | default('affinegrp') }}"
+      mode: "0644"
+      checksum: "{{ affine_compose_sha256 }}"
+
+- name: Render AFFiNE config.json
+  ansible.builtin.template:
+      src: config.json.j2
+      dest: "{{ affine_path }}/config.json"
+      owner: "{{ affine_user | default('affineusr') }}"
+      group: "{{ affine_group | default('affinegrp') }}"
+      mode: "0640"
+
+- name: Start AFFiNE stack
+  ansible.builtin.shell:
+      cmd: set -o pipefail && docker compose -p affine up -d
+      executable: /bin/bash
+  args:
+      chdir: "{{ affine_path }}"
+  become: true
+  become_user: "{{ affine_user | default('affineusr') }}"
+  changed_when: true
+
+- name: Resolve AFFiNE IP
+  ansible.builtin.set_fact:
+      resolved_ip: "{{ ansible_facts.default_ipv4.address }}"
+
+- name: Wait for AFFiNE web service to become active
+  ansible.builtin.uri:
+      url: "{{ affine_base_url }}:{{ affine_port }}"
+      status_code: [200, 401, 302]
+      validate_certs: false
+  register: affine_health
+  until: affine_health.status in [200, 401, 302]
+  retries: 10
+  delay: 3
+
+- name: Display deployment access details
+  ansible.builtin.debug:
+      msg:
+          - "--------------------------------------------------------"
+          - "Portainer installed successfully!"
+          - "Status Code: {{ affine_health.status }}"
+          - "Access URL:  http://{{ resolved_ip }}:{{ affine_port }}"
+          - "--------------------------------------------------------"
