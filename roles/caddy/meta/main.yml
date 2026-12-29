@@ -1,0 +1,15 @@
+---
+galaxy_info:
+    author: Proxaform Orchestrator
+    description: Install and configure Caddy
+    license: MIT
+    min_ansible_version: "2.12"
+    platforms:
+        - name: Ubuntu
+          versions:
+              - focal
+              - jammy
+              - noble
+        - name: Debian
+          versions:
+              - bookworm
