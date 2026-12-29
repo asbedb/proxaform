@@ -1,0 +1,8 @@
+---
+- name: Deploy Caddy Server
+  hosts: caddy_node
+  become: yes
+
+  roles:
+      - common
+      - caddy

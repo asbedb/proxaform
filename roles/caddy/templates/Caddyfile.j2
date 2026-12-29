@@ -1,0 +1,49 @@
+# {{ ansible_managed }}
+
+{% if caddy_email is defined and caddy_email %}
+{
+	email {{ caddy_email }}
+}
+{% endif %}
+
+{% for site in caddy_sites %}
+{{ site.domain | trim }} {
+{% if site.tls_internal | default(false) %}
+	tls internal
+{% endif %}
+{% if site.root is defined and site.root %}
+	root * {{ site.root }}
+{% endif %}
+{% if site.upstream is defined and site.upstream %}
+{% if site.tls_insecure_skip_verify | default(false) %}
+	reverse_proxy {{ site.upstream }} {
+		transport http {
+			tls_insecure_skip_verify
+		}
+	}
+{% else %}
+	reverse_proxy {{ site.upstream }}
+{% endif %}
+{% endif %}
+{% if site.file_server | default(false) %}
+	file_server
+{% endif %}
+{% if site.try_files is defined and site.try_files %}
+	try_files {{ site.try_files }}
+{% endif %}
+{% if site.encode | default(true) %}
+	encode gzip zstd
+{% endif %}
+{% if site.headers is defined and site.headers %}
+	header {
+{% for k, v in site.headers.items() %}
+		{{ k }} "{{ v }}"
+{% endfor %}
+	}
+{% endif %}
+{% if site.extra_config | default('') | trim %}
+	{{ site.extra_config | trim | indent(8, first=false) }}
+{% endif %}
+}
+
+{% endfor %}

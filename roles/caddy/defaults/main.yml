@@ -1,0 +1,16 @@
+---
+caddy_email: "admin@example.com"
+
+caddy_sites:
+    - domain: "app.example.com"
+      upstream: "127.0.0.1:8000"
+      encode: true
+      headers:
+          Strict-Transport-Security: "max-age=31536000; includeSubDomains"
+      extra_config: "tls internal"
+
+    - domain: "static.example.com"
+      root: "/var/www/static"
+      file_server: true
+      try_files: "{path} /index.html"
+      encode: true

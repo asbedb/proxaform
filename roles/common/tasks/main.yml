@@ -7,15 +7,46 @@
 
 - name: Install common system utilities
   ansible.builtin.package:
-      name: "{{ common_packages + (common_os_packages[ansible_facts['os_family']] | default([])) }}"
+      name: "{{ (common_packages | default([])) + ((common_os_packages | default({}))[ansible_facts['os_family']] | default([])) }}"
       state: present
+
+- name: Upgrade packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+      upgrade: "safe"
+  register: update_nodes_upgrade
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Remove packages that are no longer required (Debian/Ubuntu)
+  ansible.builtin.apt:
+      autoremove: true
+      autoclean: true
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Check whether a reboot is required (Debian/Ubuntu)
+  ansible.builtin.stat:
+      path: /var/run/reboot-required
+  register: update_nodes_reboot_required
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Report update status
+  ansible.builtin.debug:
+      msg:
+          - "Packages: {{ 'upgraded' if (update_nodes_upgrade.changed | default(false)) else 'already up to date' }}"
+          - "Reboot:   {{ 'required' if (update_nodes_reboot_required.stat.exists | default(false)) else 'not required' }}"
+
+- name: Reboot the node when required
+  ansible.builtin.reboot:
+      msg: "Rebooting after package upgrade"
+  when:
+      - update_nodes_reboot | default(false) | bool
+      - update_nodes_reboot_required.stat.exists | default(false)
 
 - name: Ensure NTP service is running
   ansible.builtin.service:
       name: "{{ 'chrony' if ansible_facts['os_family'] == 'RedHat' else 'systemd-timesyncd' }}"
       state: started
       enabled: true
-  when: common_enable_ntp
+  when: common_enable_ntp | default(false) | bool
 
 - name: Deploy custom timesyncd NTP configuration
   ansible.builtin.template:
@@ -25,7 +56,9 @@
       group: root
       mode: "0644"
   notify: Restart NTP service
-  when: common_enable_ntp and ansible_facts['os_family'] == "Debian"
+  when:
+      - common_enable_ntp | default(false) | bool
+      - ansible_facts['os_family'] == "Debian"
 
 - name: Ensure custom CA certificates are present
   ansible.builtin.copy:
@@ -42,4 +75,4 @@
       owner: root
       group: root
       mode: "0644"
-  when: common_configure_motd
+  when: common_configure_motd | default(false) | bool
